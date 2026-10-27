@@ -624,7 +624,7 @@
        Fixed width on right side, height matches image
        ============================================ */
     .forecast-container.side-legend .forecast-legend {
-        height: 550px;  /* FIXED for debugging */
+        height: 800px;  /* FIXED for debugging */
         flex: 0 0 auto;
         margin: 0;
     }
