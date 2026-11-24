@@ -17,7 +17,8 @@
     // Selected precipitation option state (defaults to the first option)
     let selectedPrecipOption = $state(precipOptions[0].key);
 
-
+    // State to control whether to show precipitation info
+    let showPrecipInfo = $state(false);
 
     // function handleImageError(event: Event) {
     //     console.error('Image failed to load', event);
@@ -510,6 +511,7 @@ function handleUsgsKeydown(e: KeyboardEvent, bar: UsgsForecastBar) {
 
 
 
+<svelte:window onkeydown={(e) => e.key === 'Escape' && (showPrecipInfo = false)} />
 
 {#if stream}
   <div class="precip-forecast-page">
@@ -532,7 +534,18 @@ function handleUsgsKeydown(e: KeyboardEvent, bar: UsgsForecastBar) {
       </div> -->
       <div class="table-container">
         {#if forecastJson}
-          <h2>Precipitation Forecast</h2>
+          <!-- <h2>Precipitation Forecast</h2> -->
+           <div class="table-header">
+            <h2>Precipitation Forecast</h2>
+            <button
+              type="button"
+              class="info-btn"
+              aria-label="Precipitation forecast acronym definitions"
+              onclick={() => (showPrecipInfo = true)}
+            >
+              i
+            </button>
+          </div>
           <p>Forecast Issue Date: {selectedDate}</p>
 
           {#if forecastSources.length > 0}
@@ -741,6 +754,88 @@ function handleUsgsKeydown(e: KeyboardEvent, bar: UsgsForecastBar) {
         </div>
   <a href="/" class="back-button">← Back to Map</a>
   <a href="/streams/{streamId}" class="back-button">← Back to Stream</a>
+
+
+  {#if showPrecipInfo}
+    <div
+      class="modal-backdrop"
+      role="presentation"
+      onclick={() => (showPrecipInfo = false)}
+    >
+      <div
+        class="modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="precip-info-title"
+        onclick={(e) => e.stopPropagation()}
+      >
+        <div class="modal-header">
+          <h3 id="precip-info-title">Precipitation Forecast Sources</h3>
+          <button
+            type="button"
+            class="close-btn"
+            aria-label="Close"
+            onclick={() => (showPrecipInfo = false)}
+          >
+            &times;
+          </button>
+        </div>
+
+        <dl class="acronym-list">
+          <dt>WPC (7-day)</dt>
+          <dd>
+            The National Weather Service Weather Prediction Center (WPC) provides 7-day total
+            precipitation forecasts.
+            <a
+              href="https://www.wpc.ncep.noaa.gov/qpf/day1-7.shtml"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Learn more ↗
+            </a>
+          </dd>
+
+          <dt>CFS (14-day)</dt>
+          <dd>
+            The Climate Prediction Center provides 14-day total precipitation forecasts (CFS) using
+            the National Centers for Environmental Prediction version 2 coupled forecast system model
+            (CFSv2).
+            <a
+              href="https://cfs.ncep.noaa.gov/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Learn more ↗
+            </a>
+          </dd>
+
+          <dt>ECMWF (Control, Mean, P10, P90)</dt>
+          <dd>
+            The European Centre for Medium-Range Weather Forecasts (ECMWF) provides a control forecast
+            and also produces an
+            <a
+              href="https://www.ecmwf.int/en/about/media-centre/focus/2017/fact-sheet-ensemble-weather-forecasting"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              ensemble of 50 forecasts ↗
+            </a>
+            by simulations run using slightly different initial conditions and weather system
+            perturbations. Here, we offer a spectrum of forecasts: the control forecast, the ensemble
+            mean, as well as a low end of the distribution with the tenth percentile (p10) and the
+            high end of the distribution (p90).
+            <a
+              href="https://www.ecmwf.int/en/about/media-centre/focus/2025/fact-sheet-sub-seasonal-and-seasonal-predictions"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Read more on sub-seasonal and seasonal predictions ↗
+            </a>
+          </dd>
+        </dl>
+      </div>
+    </div>
+  {/if}
 </div>
 {:else}
     <p>Stream not found</p>
