@@ -471,7 +471,7 @@ let forecastByType = $derived.by(() => {
       label: 'WPC/CFS',
       key: 'wpc_control',
       '7-day': grouped['wpc']?.['7-day'],
-      '14-day': grouped['control']?.['14-day']
+      '14-day': grouped['cfs']?.['14-day']
     });
   }
   
@@ -560,7 +560,7 @@ function handleUsgsKeydown(e: KeyboardEvent, bar: UsgsForecastBar) {
               <tbody>
                 {#each forecastByType as row}
                 <tr class:highlighted={row.key === selectedPrecipOption || 
-                                      (row.key === 'wpc_control' && (selectedPrecipOption === 'wpc' || selectedPrecipOption === 'control'))}>
+                                      (row.key === 'wpc_control' && (selectedPrecipOption === 'wpc' || selectedPrecipOption === 'cfs'))}>
                   <td>{row.label}</td>
                   <td>
                     {#if row['7-day']}
@@ -1152,5 +1152,101 @@ function handleUsgsKeydown(e: KeyboardEvent, bar: UsgsForecastBar) {
 
 .usgs-tooltip-content {
   white-space: normal;
+}
+
+.table-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.info-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid #0066cc;
+  background: #fff;
+  color: #0066cc;
+  font-weight: 700;
+  font-style: italic;
+  font-family: Georgia, serif;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.info-btn:hover {
+  background: #0066cc;
+  color: #fff;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.modal-content {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px 24px;
+  max-width: 520px;
+  width: 90%;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #e0e0e0;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  color: #555;
+  padding: 0 4px;
+}
+
+.close-btn:hover {
+  color: #000;
+}
+
+.acronym-list {
+  margin: 0;
+}
+
+.acronym-list dt {
+  font-weight: 700;
+  margin-top: 12px;
+}
+
+.acronym-list dd {
+  margin: 4px 0 0 0;
+  color: #333;
+  line-height: 1.45;
+}
+
+.acronym-list a {
+  color: #0066cc;
+  margin-left: 4px;
 }
 </style>
