@@ -370,24 +370,16 @@
         <img src="/images/dec_logo.png" alt="New York DEC Logo" class="banner-logo" />
     </div>
     <div class="banner-center">
-        <h1 class="banner-title">New York Drought Prediction Dashboard</h1>
+        <h1 class="banner-title">New York Drought Forecast Dashboard</h1>
     </div>
     <div class="banner-right">
         <img src="/images/nrccLogoStackedT.png" alt="NRCC Logo" class="banner-logo" />
     </div>
 </div>
 
-<h2 class="page-subtitle">Please select a site to view forecasts</h2>
+<h2 class="page-subtitle">Current Conditions</h2>
 <!-- <div bind:this={mapContainer} class="map-container"></div> -->
 <div class="maps-container">
-    <div class="map-section">
-        <h2>7-day Streamflow Status</h2>
-        <div bind:this={streamsMapContainer} class="map-container"></div>
-    </div>
-    <div class="map-section">
-        <h2>Groundwater Status</h2>
-        <div bind:this={wellsMapContainer} class="map-container"></div>
-    </div>
     <div class="map-section">
         <h2>USDM Status</h2>
         <img src="https://droughtmonitor.unl.edu/data/png/current/current_ny_text.png" alt="USDM Map" class="usdm-image" />
@@ -396,6 +388,16 @@
         <h2>USDM Change in Status</h2>
         <img src="https://droughtmonitor.unl.edu/data/chng/png/current/current_ny_chng_1W.png" alt="USDM Map" class="usdm-image" />
     </div>
+    <h2 class="page-subtitle">Please select a site to view forecasts</h2>
+    <div class="map-section">
+        <h2>7-day Streamflow Status</h2>
+        <div bind:this={streamsMapContainer} class="map-container"></div>
+    </div>
+    <div class="map-section">
+        <h2>Groundwater Status</h2>
+        <div bind:this={wellsMapContainer} class="map-container"></div>
+    </div>
+
 </div>
 <style>
     .banner {
@@ -438,6 +440,7 @@
         margin: 15px 0 20px 0;
         color: #666;
         font-size: 32px;
+        grid-column: 1 / -1;
     }
     .maps-container {
         display: grid;

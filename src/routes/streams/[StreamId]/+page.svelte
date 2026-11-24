@@ -27,7 +27,7 @@
 
     let simplifiedFile = $derived(
     stream
-        ? stream.usgs_id + '_forecast_figure_combination_2_weeks_' + selectedDate + '_control_streamflow_only_no_legend.png'
+        ? stream.usgs_id + '_forecast_figure_combination_2_weeks_' + selectedDate + '_wpc_streamflow_only_no_legend.png'
         : ''
     );
 

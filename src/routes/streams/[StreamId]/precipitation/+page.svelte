@@ -78,14 +78,36 @@
     let tooltipX = $state(0);
     let tooltipY = $state(0);
 
+    type UsgsForecastBar = {
+      forecast_date: string;
+      x_pos: number;
+      median_cfs: number;
+      lower_cfs: number;
+      upper_cfs: number;
+      bar_y_top: number;
+      bar_height: number;
+      bar_width: number;
+    };
+
+    let usgsBars = $state<UsgsForecastBar[]>([]);
+    let hoveredUsgsBar = $state<UsgsForecastBar | null>(null);
+    let usgsTooltipX = $state(0);
+    let usgsTooltipY = $state(0);
+    let usgsBoundsError = $state('');
+    
     // Overlay json path - needs to change with the precipitation option
     let overlayDataPath = $derived(
     stream
         ? '/overlays/' + stream.usgs_id + '_nz_forecast_' + selectedDate.replace(/-/g, '') + '_' + selectedPrecipOption + '.json'
         : ''
     );
-
-      // load JSON whenever the stream/date/precipitation option changes (this will be scenario in the precipitation page)
+    //USGS overlay JSON path
+    let usgsBoundsPath = $derived(
+    stream
+      ? '/overlays/' + stream.usgs_id + '_usgs_forecast_bounds_' + selectedDate.replace(/-/g, '') + '_' + selectedPrecipOption + '.json'
+      : ''
+  );
+    // load JSON whenever the stream/date/precipitation option changes (this will be scenario in the precipitation page)
     $effect(() => {
     const path = overlayDataPath;
     if (!path) {
@@ -124,6 +146,69 @@
     };
     });
 
+    // Load USGS overlay JSON whenever the stream/date/precipitation option changes
+    $effect(() => {
+    const path = usgsBoundsPath;
+    if (!path) {
+      usgsBars = [];
+      usgsBoundsError = '';
+      return;
+    }
+
+    let cancelled = false;
+
+    (async () => {
+      try {
+        usgsBoundsError = '';
+        const response = await fetch(path);
+        if (!response.ok) {
+          if (!cancelled) usgsBars = [];
+          return;
+        }
+
+        const raw = await response.json();
+        const rows = Array.isArray(raw?.forecasts) ? raw.forecasts : [];
+
+        if (!cancelled) {
+          usgsBars = rows.map((r: any) => ({
+            forecast_date: String(r.forecast_date ?? ''),
+            x_pos: Number(r.x_pos ?? 0),
+            median_cfs: Number(r.median_cfs ?? 0),
+            lower_cfs: Number(r.lower_cfs ?? 0),
+            upper_cfs: Number(r.upper_cfs ?? 0),
+            bar_y_top: Number(r.bar_y_top ?? 0),
+            bar_height: Number(r.bar_height ?? 0),
+            bar_width: Number(r.bar_width ?? 0)
+          }));
+        }
+      } catch (err) {
+        if (!cancelled) {
+          usgsBars = [];
+          usgsBoundsError = 'USGS bounds JSON failed to load';
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  function handleUsgsEnter(e: MouseEvent, bar: UsgsForecastBar) {
+    hoveredUsgsBar = bar;
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    usgsTooltipX = rect.left + rect.width / 2;
+    usgsTooltipY = rect.top - 12;
+  }
+
+  function handleUsgsMove(e: MouseEvent) {
+    usgsTooltipX = e.clientX + 12;
+    usgsTooltipY = e.clientY - 12;
+  }
+
+  function handleUsgsLeave() {
+    hoveredUsgsBar = null;
+  }
     function firstVal(v) {
     return Array.isArray(v) ? v[0] : v;
     }
@@ -403,7 +488,28 @@ let forecastByType = $derived.by(() => {
   
   return combined;
 });
+function setUsgsTooltipFromElement(el: HTMLElement, bar: UsgsForecastBar) {
+  hoveredUsgsBar = bar;
+  const rect = el.getBoundingClientRect();
+  usgsTooltipX = rect.left + rect.width / 2;
+  usgsTooltipY = rect.top - 12;
+}
+
+function handleUsgsFocus(e: FocusEvent, bar: UsgsForecastBar) {
+  setUsgsTooltipFromElement(e.currentTarget as HTMLElement, bar);
+}
+
+function handleUsgsKeydown(e: KeyboardEvent, bar: UsgsForecastBar) {
+  if (e.key === 'Enter' || e.key === ' ') {
+    setUsgsTooltipFromElement(e.currentTarget as HTMLElement, bar);
+    e.preventDefault();
+  }
+}
 </script>
+
+
+
+
 
 {#if stream}
   <div class="precip-forecast-page">
@@ -567,20 +673,58 @@ let forecastByType = $derived.by(() => {
                     {/each}
                 </div>
                 {/if}
-                {#if hoveredZone}
-                <div
-                    class="tooltip"
-                    style={"left:" + tooltipX + "px; top:" + tooltipY + "px;"}
-                >
-                    <div class="tooltip-content">
-                    According to the NRCC model, there is a <strong>{hoveredZone.probability.toFixed(1)}%</strong> chance 
-                    streamflow will {getCategoryWord(hoveredZone.category)} in {getForecastWord(hoveredZone.forecast)} 
-                    {@html getDischargeText(hoveredZone.category, hoveredZone.discharge_min_cfs, hoveredZone.discharge_max_cfs)}.
-                    <!-- with discharge rates of <strong>{hoveredZone.discharge_min_cfs.toFixed(2)} cfs</strong> to <strong>{hoveredZone.discharge_max_cfs.toFixed(2)} cfs</strong>. -->
-                    </div>
+            {#if usgsBars.length > 0 && imageVariant !== 'placeholder'}
+              <div class="usgs-hover-layer" aria-hidden="true">
+                {#each usgsBars as bar}
+                  <div
+                    class="usgs-hover-target"
+                    role="button"
+                    tabindex="0"
+                    aria-label={"USGS forecast for " + bar.forecast_date}
+                    style={
+                      'left:' + bar.x_pos + '%;' +
+                      'top:' + bar.bar_y_top + '%;' +
+                      'width:' + bar.bar_width + '%;' +
+                      'height:' + bar.bar_height + '%;' +
+                      'transform: translateX(-50%);'
+                    }
+                    onmouseenter={(e) => handleUsgsEnter(e, bar)}
+                    onmousemove={handleUsgsMove}
+                    onmouseleave={handleUsgsLeave}
+                    onfocus={(e) => handleUsgsFocus(e, bar)}
+                    onblur={handleUsgsLeave}
+                    onkeydown={(e) => handleUsgsKeydown(e, bar)}
+                  ></div>
+                {/each}
+              </div>
+            {/if}
+            {#if hoveredZone}
+            <div
+                class="tooltip"
+                style={"left:" + tooltipX + "px; top:" + tooltipY + "px;"}
+            >
+                <div class="tooltip-content">
+                According to the NRCC model, there is a <strong>{hoveredZone.probability.toFixed(1)}%</strong> chance 
+                streamflow will {getCategoryWord(hoveredZone.category)} in {getForecastWord(hoveredZone.forecast)} 
+                {@html getDischargeText(hoveredZone.category, hoveredZone.discharge_min_cfs, hoveredZone.discharge_max_cfs)}.
+                <!-- with discharge rates of <strong>{hoveredZone.discharge_min_cfs.toFixed(2)} cfs</strong> to <strong>{hoveredZone.discharge_max_cfs.toFixed(2)} cfs</strong>. -->
                 </div>
-                {/if}
             </div>
+            {/if}
+            {#if hoveredUsgsBar}
+            <div
+              class="usgs-tooltip"
+              style={'left:' + usgsTooltipX + 'px; top:' + usgsTooltipY + 'px;'}
+            >
+            <div class="usgs-tooltip-content">
+              According to the USGS forecast issued for <strong>{hoveredUsgsBar.forecast_date}</strong>,
+              streamflow has a median estimate of <strong>{hoveredUsgsBar.median_cfs.toFixed(2)} cfs</strong>,
+              with a likely range from <strong>{hoveredUsgsBar.lower_cfs.toFixed(2)} cfs (5th percentile)</strong> to
+              <strong>{hoveredUsgsBar.upper_cfs.toFixed(2)} cfs (95th percentile)</strong>.
+            </div>
+          </div>
+          {/if}
+        </div>
 
         <div class="forecast-legend">
             <!-- <img
@@ -703,7 +847,7 @@ let forecastByType = $derived.by(() => {
   .chart-container {
     width: 350px;
     height: 350px;
-    font-size: 14px;
+    font-size: 18px;
   }
 
   /* .table-placeholder {
@@ -822,9 +966,10 @@ let forecastByType = $derived.by(() => {
     }
 
     .probability-overlay {
-    position: absolute;
+    /* position: absolute;
     inset: 0;
-    pointer-events: none;
+    pointer-events: none; */
+    display: none;
     }
 
     .probability-label {
@@ -874,4 +1019,43 @@ let forecastByType = $derived.by(() => {
     .tooltip-content {
     white-space: normal;
     }
+
+    .usgs-hover-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.usgs-hover-target {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+  background: rgba(255, 165, 0, 0);
+}
+
+.usgs-hover-target:hover {
+  background: rgba(255, 165, 0, 0.18);
+  outline: 1px solid rgba(255, 165, 0, 0.8);
+}
+
+.usgs-tooltip {
+  position: fixed;
+  background: rgba(20, 20, 20, 0.92);
+  color: #fff;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 18px;
+  max-width: 340px;
+  z-index: 1200;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  line-height: 1.4;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  white-space: nowrap;
+}
+
+.usgs-tooltip-content {
+  white-space: normal;
+}
 </style>
