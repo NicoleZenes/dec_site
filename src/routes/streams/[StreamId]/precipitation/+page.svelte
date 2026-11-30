@@ -17,6 +17,11 @@
     // Selected precipitation option state (defaults to the first option)
     let selectedPrecipOption = $state(precipOptions[0].key);
 
+    // Selected precipitation option label (derived from selectedPrecipOption)
+    let selectedPrecipLabel = $derived(
+      precipOptions.find((o) => o.key === selectedPrecipOption)?.label ?? selectedPrecipOption
+    );
+
     // State to control whether to show precipitation info
     let showPrecipInfo = $state(false);
 
@@ -311,6 +316,7 @@
       const labels = points.map(p => categoryLabels[p.category] || p.category);  // Map to human-readable labels
       const data = points.map(p => p.probability);
       const bgColors = labels.map(label => categoryColors[Object.keys(categoryLabels).find(key => categoryLabels[key] === label)]);
+      const targetDate = addDays(selectedDate, forecastPeriod === '7-day' ? 6 : 13);
 
     // Return the complete Chart.js config
       return {
@@ -334,7 +340,17 @@
               }
             }
             },
-            title: { display: true, text: `${forecastPeriod} Forecast`, font: { size: 16 } },
+            title: {
+              display: true,
+              text: `${forecastPeriod} Forecast (${targetDate})`,
+              font: { size: 16 }
+            },
+            subtitle: {
+              display: true,
+              text: getChartSubtitle(forecastPeriod),
+              font: { size: 13 },
+              padding: { bottom: 10 }
+            },
             tooltip: { // Needs to be inside the plugins object
               bodyFont: {
                 size: 14
@@ -506,6 +522,55 @@ function handleUsgsKeydown(e: KeyboardEvent, bar: UsgsForecastBar) {
     e.preventDefault();
   }
 }
+//adding download notice for bulk download
+let downloadNotice = $state('');
+
+function downloadCurrentStreamCsv() {
+  if (!stream || !forecastSources.length) return;
+
+  const headers = ['stream_id', 'stream_name', 'issue_date', 'forecast_type', 'period', 'precip_inches', 'precip_mm'];
+  const rows = forecastSources.map((item: any) => [
+    stream.usgs_id,
+    `"${formatStreamName(stream.name)}"`,
+    selectedDate,
+    item.forecast_type,
+    item.period,
+    item.precip_inches ?? '',
+    item.precip_mm ?? ''
+  ]);
+
+  const csvContent = [headers.join(','), ...rows.map((r: any[]) => r.join(','))].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${stream.usgs_id}_precip_forecasts_${selectedDate}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function handleAllStreamsDownload() {
+  downloadNotice = 'Bulk download for all streams & scenarios is planned for the next release — let us know if CSV or NetCDF/JSON is preferred!';
+  setTimeout(() => {
+    downloadNotice = '';
+  }, 6000);
+}
+
+function addDays(dateStr: string, days: number): string {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const d = new Date(year, month - 1, day);
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function getChartSubtitle(forecastPeriod: string): string {
+  if (selectedPrecipLabel.includes('Weather Prediction Center') && selectedPrecipLabel.includes(',')) {
+    const [wpcPart, cfsPart] = selectedPrecipLabel.split(',').map((s) => s.trim());
+    return forecastPeriod === '7-day' ? wpcPart : cfsPart;
+  }
+  return selectedPrecipLabel;
+}
 </script>
 
 
@@ -581,6 +646,21 @@ function handleUsgsKeydown(e: KeyboardEvent, bar: UsgsForecastBar) {
               {/each}
             </tbody>
             </table>
+            <div class="download-links">
+              <p>
+                <button type="button" class="link-btn" onclick={downloadCurrentStreamCsv}>
+                  Click here to download forecasts for this stream and scenarios (CSV)
+                </button>
+              </p>
+              <p>
+                <button type="button" class="link-btn" onclick={handleAllStreamsDownload}>
+                  Click here to download forecasts for all streams and scenarios
+                </button>
+              </p>
+              {#if downloadNotice}
+                <p class="download-notice">{downloadNotice}</p>
+              {/if}
+            </div>
           {:else}
             <p>No forecast data available</p>
           {/if}
@@ -1248,5 +1328,40 @@ function handleUsgsKeydown(e: KeyboardEvent, bar: UsgsForecastBar) {
 .acronym-list a {
   color: #0066cc;
   margin-left: 4px;
+}
+
+.download-links {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.download-links p {
+  margin: 4px 0;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #0066cc;
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.link-btn:hover {
+  color: #004999;
+}
+
+.download-notice {
+  margin-top: 6px;
+  padding: 6px 10px;
+  background: #eef6ff;
+  border-left: 3px solid #0066cc;
+  color: #1a3b5c;
+  font-size: 15px;
+  border-radius: 3px;
 }
 </style>
