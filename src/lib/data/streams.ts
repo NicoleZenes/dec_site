@@ -40,12 +40,12 @@ export function getStreamById(usgs_id: string): Stream | undefined {
     return streams.find(stream => stream.usgs_id === usgs_id);
 }
 
-// Helper to get an array of dates for the last 14 days
+// Helper to get an array of dates for the last 7 days
 export function getAvailableDates(): string[] {
     const dates: string[] = [];
     const today = new Date();
     
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 7; i++) {
         const date = new Date(today);
         date.setDate(date.getDate() - i);
         const dateStr = date.toISOString().split('T')[0]; // Format: YYYY-MM-DD
